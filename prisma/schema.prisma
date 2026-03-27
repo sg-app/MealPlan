@@ -1,0 +1,41 @@
+// Prisma schema for meal planner
+// SQLite for local dev; can swap provider later.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum SlotType {
+  breakfast
+  lunch
+  dinner
+}
+
+model Meal {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  createdAt DateTime   @default(now())
+  slots     MealSlot[]
+}
+
+model DayPlan {
+  id         Int        @id @default(autoincrement())
+  date       DateTime   @unique
+  year       Int
+  weekNumber Int
+  slots      MealSlot[]
+}
+
+model MealSlot {
+  id        Int      @id @default(autoincrement())
+  slot      SlotType
+  meal      Meal     @relation(fields: [mealId], references: [id])
+  mealId    Int
+  dayPlan   DayPlan  @relation(fields: [dayPlanId], references: [id])
+  dayPlanId Int
+
+  @@unique([dayPlanId, slot])
+}
