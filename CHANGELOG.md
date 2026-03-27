@@ -1,3 +1,10 @@
+## [1.0.1](https://github.com/sg-app/MealPlan/compare/v1.0.0...v1.0.1) (2026-03-27)
+
+
+### Bug Fixes
+
+* add prisma to dockerfile ([c1adf8f](https://github.com/sg-app/MealPlan/commit/c1adf8f23ff8b1705cf7eb5055de1f4f396ad600))
+
 # 1.0.0 (2026-03-27)
 
 
