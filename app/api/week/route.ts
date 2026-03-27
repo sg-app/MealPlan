@@ -1,5 +1,4 @@
 import prisma from "@/lib/prisma";
-import { SlotType } from "@prisma/client";
 import { NextResponse } from "next/server";
 
 type SlotName = "breakfast" | "lunch" | "dinner";
@@ -72,9 +71,7 @@ export async function GET(req: Request) {
       const plan = plans.find((p) => p.date.toISOString().slice(0, 10) === dayISO);
       return {
         date: dayISO,
-        slots: plan
-          ? plan.slots.map((slot) => ({ slot: slot.slot, mealName: slot.meal.name }))
-          : [],
+        slots: plan ? plan.slots.map((slot) => ({ slot: slot.slot, mealName: slot.meal.name })) : [],
       };
     });
 
@@ -99,9 +96,7 @@ export async function POST(req: Request) {
     }
 
     const validSlots: SlotName[] = ["breakfast", "lunch", "dinner"];
-    const normalized = slots
-      .map((s) => ({ ...s, mealName: s.mealName?.trim() }))
-      .filter((s) => s.mealName && validSlots.includes(s.slot));
+    const normalized = slots.map((s) => ({ ...s, mealName: s.mealName?.trim() })).filter((s) => s.mealName && validSlots.includes(s.slot));
 
     if (normalized.length === 0) {
       return NextResponse.json({ error: "No slots to save" }, { status: 400 });
@@ -131,12 +126,12 @@ export async function POST(req: Request) {
           where: {
             dayPlanId_slot: {
               dayPlanId: dayPlan.id,
-              slot: entry.slot as SlotType,
+              slot: entry.slot,
             },
           },
           update: { mealId: meal.id },
           create: {
-            slot: entry.slot as SlotType,
+            slot: entry.slot,
             dayPlanId: dayPlan.id,
             mealId: meal.id,
           },
