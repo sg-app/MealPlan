@@ -22,64 +22,65 @@ export function WeekGrid({ weekDays, plans, today, onSelect }: WeekGridProps) {
 
   return (
     <div className="overflow-x-auto rounded-xl bg-white shadow-sm" data-testid="week-grid">
-      <div className="grid min-w-[760px] grid-cols-[4.5rem_repeat(7,minmax(5.8rem,1fr))] gap-px bg-gray-200">
-        {/* Kopfzeile: leere Label-Zelle + Wochentage */}
+      <div className="grid min-w-[380px] grid-cols-[4.5rem_repeat(3,minmax(5.8rem,1fr))] gap-px bg-gray-200">
+        {/* Kopfzeile: leere Label-Zelle + Slots (Frühstück/Mittag/Abend) */}
         <div className="flex flex-col items-center justify-center bg-gray-50 px-1 py-2" />
+        {SLOTS.map((slot) => (
+          <div
+            key={slot}
+            className="flex items-center justify-center bg-gray-50 px-1 py-2 text-center text-xs font-semibold text-gray-700 sm:text-sm"
+          >
+            {SLOT_LABELS[slot]}
+          </div>
+        ))}
+
+        {/* Wochentag-Zeilen, je eine Zelle pro Slot */}
         {weekDays.map((date) => {
           const isToday = date === today;
           return (
-            <div
-              key={date}
-              className={`flex flex-col items-center justify-center bg-gray-50 px-1 py-2 ${
-                isToday ? 'bg-brand-100' : ''
-              }`}
-            >
-              <span
-                className={`text-sm font-semibold ${isToday ? 'text-brand-900' : 'text-gray-700'}`}
+            <Fragment key={date}>
+              <div
+                className={`flex flex-col items-center justify-center bg-gray-50 px-1 py-2 ${
+                  isToday ? 'bg-brand-100' : ''
+                }`}
               >
-                {WEEKDAY_NAMES[new Date(`${date}T00:00:00`).getDay()]}
-              </span>
-              <span className={`text-xs ${isToday ? 'text-brand-700' : 'text-gray-500'}`}>
-                {formatGermanDate(date)}
-              </span>
-            </div>
+                <span
+                  className={`text-sm font-semibold ${isToday ? 'text-brand-900' : 'text-gray-700'}`}
+                >
+                  {WEEKDAY_NAMES[new Date(`${date}T00:00:00`).getDay()]}
+                </span>
+                <span className={`text-xs ${isToday ? 'text-brand-700' : 'text-gray-500'}`}>
+                  {formatGermanDate(date)}
+                </span>
+              </div>
+              {SLOTS.map((slot) => {
+                const plan = planMap.get(`${slot}|${date}`);
+                return (
+                  <button
+                    key={slot}
+                    type="button"
+                    aria-label={`${SLOT_LABELS[slot]} ${formatGermanDate(date)}`}
+                    onClick={() => onSelect(slot, date)}
+                    className={`flex min-h-[56px] w-full flex-col items-start justify-center gap-0.5 bg-white px-2 py-1.5 text-left transition-colors active:bg-brand-50 ${
+                      isToday ? 'bg-brand-50/60' : ''
+                    }`}
+                  >
+                    {plan ? (
+                      <>
+                        <span className="line-clamp-2 text-sm font-medium text-gray-900">
+                          {plan.meal_name}
+                        </span>
+                        <span className="text-xs text-brand-600">✔</span>
+                      </>
+                    ) : (
+                      <span className="text-lg text-gray-300">+</span>
+                    )}
+                  </button>
+                );
+              })}
+            </Fragment>
           );
         })}
-
-        {/* Slot-Zeilen */}
-        {SLOTS.map((slot) => (
-          <Fragment key={slot}>
-            <div className="flex items-center justify-center bg-gray-50 px-1 py-1 text-center text-xs font-semibold text-gray-700 sm:text-sm">
-              {SLOT_LABELS[slot]}
-            </div>
-            {weekDays.map((date) => {
-              const plan = planMap.get(`${slot}|${date}`);
-              const isToday = date === today;
-              return (
-                <button
-                  key={date}
-                  type="button"
-                  aria-label={`${SLOT_LABELS[slot]} ${formatGermanDate(date)}`}
-                  onClick={() => onSelect(slot, date)}
-                  className={`flex min-h-[56px] w-full flex-col items-start justify-center gap-0.5 bg-white px-2 py-1.5 text-left transition-colors active:bg-brand-50 ${
-                    isToday ? 'bg-brand-50/60' : ''
-                  }`}
-                >
-                  {plan ? (
-                    <>
-                      <span className="line-clamp-2 text-sm font-medium text-gray-900">
-                        {plan.meal_name}
-                      </span>
-                      <span className="text-xs text-brand-600">✔</span>
-                    </>
-                  ) : (
-                    <span className="text-lg text-gray-300">+</span>
-                  )}
-                </button>
-              );
-            })}
-          </Fragment>
-        ))}
       </div>
     </div>
   );

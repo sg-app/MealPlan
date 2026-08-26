@@ -5,9 +5,17 @@
   "description": "MealPlan – Wochenplan für Mahlzeiten (Monorepo)",
   "scripts": {
     "prepare": "husky",
-    "install:all": "npm install --prefix backend && npm install --prefix frontend && npm install"
+    "install:all": "npm install --prefix backend && npm install --prefix frontend && npm install",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "migrate:up": "npm run migrate:up --prefix backend",
+    "migrate:down": "npm run migrate:down --prefix backend",
+    "dev": "npm run db:up && concurrently -k -n backend,frontend -c blue,green \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend"
   },
   "devDependencies": {
+    "concurrently": "^9.2.0",
     "eslint": "^10.9.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.3.0",

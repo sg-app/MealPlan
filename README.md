@@ -13,7 +13,7 @@
 | Backend  | Node.js (TypeScript), Express 5, pg, Zod, node-pg-migrate                              |
 | Frontend | React 19, TypeScript, Vite, **Tailwind CSS**, MUI, React Query, React Router           |
 | Tests    | Backend: `node:test` + tsx + Supertest + Testcontainers · Frontend: Vitest + RTL + MSW |
-| Docker   | Multi-Stage-Build, Docker-Compose (postgres + app)                                     |
+| Docker   | Multi-Stage-Build (Produktion) · Docker-Compose nur für PostgreSQL (Dev)               |
 | CI/CD    | GitHub Actions (GitVersion, git-cliff, GHCR-Push, Release)                             |
 | Qualität | ESLint + Prettier + Husky + lint-staged (Pre-commit)                                   |
 
@@ -33,6 +33,8 @@ MealPlan/
 
 ## Lokale Entwicklung
 
+Backend und Frontend laufen als lokale Dev-Server (mit Hot-Reload) – nur die Datenbank wird via Docker gestartet.
+
 **1. Abhängigkeiten installieren**
 
 ```bash
@@ -43,40 +45,42 @@ npm run install:all
 **2. Datenbank starten (PostgreSQL via Docker)**
 
 ```bash
-docker compose up -d db
+npm run db:up          # entspricht: docker compose up -d db
 ```
 
-**3. Migrationen anwenden**
+**3. Migrationen einmalig anwenden**
 
 ```bash
-cd backend
-cp .env.example .env      # bei Bedarf anpassen
+cp backend/.env.example backend/.env    # bei Bedarf anpassen
 npm run migrate:up
 ```
 
-**4. Backend starten**
+**4. Backend + Frontend Dev-Server starten (ein Befehl)**
 
 ```bash
-cd backend
-npm run dev       # http://localhost:8080
+npm run dev
+# Backend:  http://localhost:8080
+# Frontend: http://localhost:5173  (proxied /api -> :8080)
 ```
 
-**5. Frontend starten**
+Alternativ können die Dev-Server auch getrennt gestartet werden:
 
 ```bash
-cd frontend
-npm run dev       # http://localhost:5173  (proxied /api -> :8080)
+npm run dev:backend     # nur Backend (tsx watch)
+npm run dev:frontend    # nur Frontend (Vite)
 ```
 
-## Docker (gesamte App)
+## Docker (nur Datenbank)
+
+Für die lokale Entwicklung wird **nur** die PostgreSQL-Datenbank in Docker betrieben – die App läuft nicht als Container:
 
 ```bash
-docker compose up --build
-# App:  http://localhost:8080
-# DB:   postgres://mealplan:mealplan@localhost:5432/mealplan
+docker compose up -d db     # oder: npm run db:up
+# DB: postgres://mealplan:mealplan@localhost:5432/mealplan
+docker compose down         # oder: npm run db:down
 ```
 
-Beim Start der App werden ausstehende Migrationen automatisch ausgeführt (inkl. Seed-Daten).
+Das Produktions-Image (Multi-Stage-Build, inkl. automatischer Migrationen beim Start) wird direkt über `docker build` bzw. in der CI/CD erzeugt – siehe `Dockerfile`.
 
 ## Tests & Qualität
 
