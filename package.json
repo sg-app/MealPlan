@@ -1,0 +1,29 @@
+{
+  "name": "mealplan",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MealPlan – Wochenplan für Mahlzeiten (Monorepo)",
+  "scripts": {
+    "prepare": "husky",
+    "install:all": "npm install --prefix backend && npm install --prefix frontend && npm install"
+  },
+  "devDependencies": {
+    "eslint": "^10.9.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.3.0",
+    "prettier": "^3.9.6"
+  },
+  "lint-staged": {
+    "backend/**/*.ts": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "frontend/**/*.{ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{css,json,yml,yaml,md}": [
+      "prettier --write"
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: mealplan-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mealplan
+      POSTGRES_PASSWORD: mealplan
+      POSTGRES_DB: mealplan
+    ports:
+      - "5432:5432"
+    volumes:
+      - mealplan_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mealplan -d mealplan"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-0.0.0-dev}
+    container_name: mealplan-app
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgres://mealplan:mealplan@db:5432/mealplan
+      PORT: 8080
+      VERSION: ${VERSION:-0.0.0-dev}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mealplan_pgdata:
