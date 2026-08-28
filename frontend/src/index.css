@@ -1,14 +1,17 @@
 @import 'tailwindcss';
 
-/* ---- Tailwind-Theme (Farb-Primitives passend zum Logo) ---- */
+/* ---- Tailwind-Theme (Brand-Farben, Base = #4340d2 auf Stufe 700) ---- */
 @theme {
-  --color-brand-50: #e8f5e9;
-  --color-brand-100: #c8e6c9;
-  --color-brand-300: #a5d6a7;
-  --color-brand-500: #4caf50;
-  --color-brand-600: #43a047;
-  --color-brand-700: #2e7d32;
-  --color-brand-900: #1b5e20;
+  --color-brand-50: #eeedf7;
+  --color-brand-100: #d2d0f0;
+  --color-brand-200: #afadeb;
+  --color-brand-300: #8a87e3;
+  --color-brand-400: #7473de;
+  --color-brand-500: #6462da;
+  --color-brand-600: #5654d7;
+  --color-brand-700: #4340d2;
+  --color-brand-800: #3030bb;
+  --color-brand-900: #252588;
   --color-accent-500: #ff9800;
   --color-accent-700: #f57c00;
 }
