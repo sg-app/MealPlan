@@ -1,10 +1,22 @@
 /** Seed: Beispiel-Mahlzeiten. */
 const SEED_MEALS = [
-  'Bircher Müsli',
+  'Spaghetti Carbonara',
   'Spaghetti Bolognese',
-  'Ofengemüse mit Reis',
-  'Chili sin Carne',
+  'Schweinebraten',
+  'Rigatoni al Forno',
   'Pfannkuchen',
+  'Pizza',
+  'Schnitzel',
+  'Kartoffelauflauf',
+  'Champignon- Rahmgeschnetzeltes',
+  'Gebratene Nudeln',
+  'Nudelauflauf',
+  'Nudeln mit Pesto',
+  'Rouladengeschnezeltes',
+  'Big Mac Wraps',
+  'Burger',
+  'Wraps mit Hähnchen',
+  'Cordon Bleu',
 ];
 
 export const up = async (pgm) => {

@@ -1,5 +1,8 @@
 export type Slot = 0 | 1 | 2;
 
+/** Alle Slots in Anzeige-Reihenfolge (Frühstück, Mittag, Abend). */
+export const ALL_SLOTS: Slot[] = [0, 1, 2];
+
 export interface Meal {
   id: number;
   name: string;

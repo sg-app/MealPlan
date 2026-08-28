@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import type { PlanEntry, Slot } from '../../api/types';
-import { SLOT_LABELS } from '../../api/types';
+import { ALL_SLOTS, SLOT_LABELS } from '../../api/types';
 import { WEEKDAY_NAMES, formatGermanDate } from '../../utils/date';
 
 export interface WeekGridProps {
@@ -9,12 +9,12 @@ export interface WeekGridProps {
   plans: PlanEntry[];
   /** Heutiges Datum YYYY-MM-DD (für Hervorhebung). */
   today: string;
+  /** Anzuzeigende Slots (z. B. ohne Frühstück). Standard: alle. */
+  slots?: Slot[];
   onSelect: (slot: Slot, date: string) => void;
 }
 
-const SLOTS: Slot[] = [0, 1, 2];
-
-export function WeekGrid({ weekDays, plans, today, onSelect }: WeekGridProps) {
+export function WeekGrid({ weekDays, plans, today, slots = ALL_SLOTS, onSelect }: WeekGridProps) {
   const planMap = new Map<string, PlanEntry>();
   for (const p of plans) {
     planMap.set(`${p.slot}|${p.plan_date}`, p);
@@ -22,10 +22,13 @@ export function WeekGrid({ weekDays, plans, today, onSelect }: WeekGridProps) {
 
   return (
     <div className="overflow-x-auto rounded-xl bg-white shadow-sm" data-testid="week-grid">
-      <div className="grid min-w-[380px] grid-cols-[4.5rem_repeat(3,minmax(5.8rem,1fr))] gap-px bg-gray-200">
-        {/* Kopfzeile: leere Label-Zelle + Slots (Frühstück/Mittag/Abend) */}
+      <div
+        className="grid min-w-[380px] gap-px bg-gray-200"
+        style={{ gridTemplateColumns: `4.5rem repeat(${slots.length}, minmax(5.8rem, 1fr))` }}
+      >
+        {/* Kopfzeile: leere Label-Zelle + je eine Spalte pro Slot */}
         <div className="flex flex-col items-center justify-center bg-gray-50 px-1 py-2" />
-        {SLOTS.map((slot) => (
+        {slots.map((slot) => (
           <div
             key={slot}
             className="flex items-center justify-center bg-gray-50 px-1 py-2 text-center text-xs font-semibold text-gray-700 sm:text-sm"
@@ -40,6 +43,9 @@ export function WeekGrid({ weekDays, plans, today, onSelect }: WeekGridProps) {
           return (
             <Fragment key={date}>
               <div
+                data-testid="week-grid-day"
+                data-date={date}
+                data-today={isToday}
                 className={`flex flex-col items-center justify-center bg-gray-50 px-1 py-2 ${
                   isToday ? 'bg-brand-100' : ''
                 }`}
@@ -53,7 +59,7 @@ export function WeekGrid({ weekDays, plans, today, onSelect }: WeekGridProps) {
                   {formatGermanDate(date)}
                 </span>
               </div>
-              {SLOTS.map((slot) => {
+              {slots.map((slot) => {
                 const plan = planMap.get(`${slot}|${date}`);
                 return (
                   <button

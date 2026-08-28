@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import CircularProgress from '@mui/material/CircularProgress';
 import Alert from '@mui/material/Alert';
 import { AppBar } from '../../components/AppBar/AppBar';
+import { WeekCards } from '../../components/WeekCards/WeekCards';
 import { WeekGrid } from '../../components/WeekGrid/WeekGrid';
 import { MealPicker } from '../../components/MealPicker/MealPicker';
-import { useWeekSettings } from '../../context/WeekSettingsContext';
+import { useSettings } from '../../context/SettingsContext';
 import { fetchWeekPlans, removePlan, setPlan } from '../../api/plans';
 import type { Meal, Slot } from '../../api/types';
 import { SLOT_LABELS } from '../../api/types';
@@ -14,11 +15,10 @@ import {
   addDays,
   addMonths,
   formatDateLocal,
+  formatDateRange,
   formatGermanDate,
-  getIsoWeek,
   getWeekDays,
   parseDate,
-  startOfWeek,
   todayString,
 } from '../../utils/date';
 
@@ -28,28 +28,29 @@ interface Selection {
 }
 
 export function WeekPage() {
-  const { weekStart } = useWeekSettings();
+  const { view, enabledSlots } = useSettings();
   const queryClient = useQueryClient();
-
-  const [displayStart, setDisplayStart] = useState<Date>(() => startOfWeek(new Date(), weekStart));
 
   const today = todayString();
 
-  // Navigationsgrenzen: 3 Monate zurück / 1 Monat vor
+  // Anzeige: Der heutige Tag ist der Start des 7-Tage-Fensters (heute … heute+6).
+  const [displayStart, setDisplayStart] = useState<Date>(() => parseDate(today));
+
+  // Navigationsgrenzen: 3 Monate zurück / 1 Monat vor (bezogen auf heute)
   const limits = useMemo(
     () => ({
-      min: startOfWeek(addMonths(parseDate(today), -3), weekStart),
-      max: startOfWeek(addMonths(parseDate(today), 1), weekStart),
+      min: addMonths(parseDate(today), -3),
+      max: addMonths(parseDate(today), 1),
     }),
-    [today, weekStart],
+    [today],
   );
 
-  const weekStartStr = formatDateLocal(displayStart);
-  const weekDays = useMemo(() => getWeekDays(weekStartStr), [weekStartStr]);
-  const isoWeek = getIsoWeek(displayStart);
+  const startStr = formatDateLocal(displayStart);
+  const weekDays = useMemo(() => getWeekDays(startStr), [startStr]);
+  const endStr = weekDays[6];
 
-  const canPrevWeek = displayStart.getTime() > limits.min.getTime();
-  const canNextWeek = displayStart.getTime() < limits.max.getTime();
+  const canPrev = displayStart.getTime() > limits.min.getTime();
+  const canNext = displayStart.getTime() < limits.max.getTime();
 
   const {
     data: plans = [],
@@ -57,8 +58,8 @@ export function WeekPage() {
     isError,
     error,
   } = useQuery({
-    queryKey: ['plans', weekStartStr],
-    queryFn: () => fetchWeekPlans(weekStartStr),
+    queryKey: ['plans', startStr],
+    queryFn: () => fetchWeekPlans(startStr),
   });
 
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -68,7 +69,7 @@ export function WeekPage() {
     ? plans.find((p) => p.slot === selection.slot && p.plan_date === selection.date)
     : undefined;
 
-  const invalidateWeek = () => queryClient.invalidateQueries({ queryKey: ['plans', weekStartStr] });
+  const invalidateWeek = () => queryClient.invalidateQueries({ queryKey: ['plans', startStr] });
 
   const setPlanMutation = useMutation({
     mutationFn: (m: { slot: Slot; date: string; mealId: number }) =>
@@ -101,12 +102,12 @@ export function WeekPage() {
   return (
     <div className="flex min-h-full flex-col">
       <AppBar
-        weekLabel={`KW ${isoWeek.week} / ${isoWeek.year}`}
-        onPrevWeek={() => setDisplayStart((d) => addDays(d, -7))}
-        onNextWeek={() => setDisplayStart((d) => addDays(d, 7))}
-        onToday={() => setDisplayStart(startOfWeek(new Date(), weekStart))}
-        canPrevWeek={canPrevWeek}
-        canNextWeek={canNextWeek}
+        label={formatDateRange(startStr, endStr)}
+        onPrev={() => setDisplayStart((d) => addDays(d, -1))}
+        onNext={() => setDisplayStart((d) => addDays(d, 1))}
+        onToday={() => setDisplayStart(parseDate(today))}
+        canPrev={canPrev}
+        canNext={canNext}
       />
 
       <main className="flex-1 space-y-3 p-3">
@@ -126,8 +127,22 @@ export function WeekPage() {
           <div className="flex justify-center py-10">
             <CircularProgress />
           </div>
+        ) : view === 'grid' ? (
+          <WeekGrid
+            weekDays={weekDays}
+            plans={plans}
+            today={today}
+            slots={enabledSlots}
+            onSelect={handleSelect}
+          />
         ) : (
-          <WeekGrid weekDays={weekDays} plans={plans} today={today} onSelect={handleSelect} />
+          <WeekCards
+            weekDays={weekDays}
+            plans={plans}
+            today={today}
+            slots={enabledSlots}
+            onSelect={handleSelect}
+          />
         )}
       </main>
 

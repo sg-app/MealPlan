@@ -8,7 +8,7 @@ Diese Datei beschreibt die Konventionen, damit Assistenten und Entwickler konsis
 
 - **Stack:** Node.js + TypeScript + Express + PostgreSQL (Backend), React 19 + TypeScript + Vite (Frontend)
 - **Styling:** Tailwind CSS als Haupt-Styling (Utility-Classes direkt in Komponenten), MUI (Material) für interaktive Bausteine (Autocomplete, Dialoge, Menüs, Bottom-Navigation)
-- **State:** React Query (Server-State) + React Router; Wochenstart-Einstellung im `localStorage`
+- **State:** React Query (Server-State) + React Router; Ansichts- und Slot-Einstellungen (Cards/Grid, Slots ein-/ausblendbar) im `localStorage`
 - **Betrieb:** selbst-gehostetes Docker-Image (Multi-Stage), Docker-Compose für lokale Entwicklung; CI/CD über GitHub Actions
 
 **Architektur (Monorepo):**
@@ -23,7 +23,7 @@ MealPlan/
 
 ## Naming- und File-Org-Konventionen
 
-- Components werden in Ordner mit PascalCase-Namen abgelegt (z.B. `components/WeekGrid/WeekGrid.tsx`), Komponenten-Dateinamen im PascalCase.
+- Components werden in Ordner mit PascalCase-Namen abgelegt (z.B. `components/WeekCards/WeekCards.tsx`), Komponenten-Dateinamen im PascalCase.
 - API-Typen (Meal, PlanEntry, Stats) leben im Frontend unter `src/api/types.ts`, dedizierte API-Module unter `src/api/`.
 - Tab-/Dateinamen: `kebab-case` für generische Dateien (z.B. `vite.config.ts`), PascalCase für React-Komponenten.
 - Backend-Routen als Factory-Funktionen (`createMealsRouter(pool)`, `createPlansRouter(pool)`), damit Tests einen eigenen Pool injizieren können.
@@ -61,7 +61,7 @@ MealPlan/
 - **MUI** für interaktive Bausteine (Autocomplete, Dialoge, Menüs, Bottom-Navigation); optische Feinabstimmung wo möglich per Tailwind-`className`.
 - Eigene Styles (separate CSS-Dateien oder MUI-`sx`/`styled`) nur ausnahmsweise und bewusst.
 - Das MUI-Theme bleibt hauptsächlich für Farb-Primitives (beim Logo) relevant.
-- Mobile: Touch-Zielgrößen ≥ 44px, `font-size ≥ 16px` (gegen iOS-Autozoom), responsive WeekGrid.
+- Mobile: Touch-Zielgrößen ≥ 44px, `font-size ≥ 16px` (gegen iOS-Autozoom), responsive WeekCards/WeekGrid.
 
 ## Libraries / Dependencies
 

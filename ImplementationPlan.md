@@ -78,10 +78,11 @@ Spätere Erweiterung: Spalte `user_id` in beiden Tabellen ergänzbar.
 src/
   api/            axios-Client + Typen (Meal, PlanEntry, Stats)
   components/
-    WeekGrid/     Wochenraster (7 Spalten × 3 Slot-Zeilen, mobile optimiert)
+    WeekCards/   Card-Liste (1 Card pro Tag, Frühstück/Mittag/Abend untereinander)
+    WeekGrid/    Alternatives Wochenraster (Slots als Spalten; Wahl in den Einstellungen)
     MealPicker/   Sucheingabe mit Autocomplete, „Neue Mahlzeit anlegen"
-    AppBar/       Kopfzeile mit Wochen-Navigation + Logo
-  context/        WeekSettingsContext (Browser-Storage)
+    AppBar/       Kopfzeile mit Wochen-Navigation + Logo + Einstellungen
+  context/        SettingsContext (Ansicht + Slots im Browser-Storage)
   pages/
     WeekPage/     Hauptansicht der aktuellen Woche
     StatsPage/    Statistik-Seite (erreichbar über Bottom-Navigation)
@@ -97,16 +98,16 @@ src/
 
 ### Kernfunktionen der UI
 
-- **Wochenansicht:** Grid mit Montag–Sonntag × Frühstück/Mittag/Abend. Jede Zelle zeigt die geplante Mahlzeit; Tap öffnet den MealPicker.
+- **Wochenansicht:** Card pro Tag mit Frühstück/Mittag/Abend untereinander; der heutige Tag wird hervorgehoben. Tap auf eine Mahlzeit öffnet den MealPicker.
 - **MealPicker:** Material Autocomplete; Eingabe sucht live in der DB. Existiert die Eingabe nicht, erscheint „Mahlzeit 'X' anlegen" – speichert und wählt direkt aus.
 - **Wochen-Navigation:** Pfeile vor/zurück, „Heute"-Button, Anzeige „KW 35 / 2026". Navigation auf **3 Monate zurück / 1 Monat vor** begrenzt (anpassbar).
-- **Wochenstart-Konfiguration:** Einstellung „Woche beginnt am (Montag … Sonntag)" in einem Settings-Menü, gespeichert im `localStorage`.
+- **Ansicht & Slots einstellbar:** Einstellungs-Dialog in der Kopfzeile wählt zwischen Cards- und Grid-Ansicht und blendet einzelne Slots (Frühstück/Mittag/Abend) aus – beides gespeichert im `localStorage`.
 - **Statistik (eigene Seite):** Liste aller Mahlzeiten sortiert nach „am längsten nicht geplant"; zeigt Gesamtzahl, Ø/Woche, letzte Planung. Mahlzeiten hier umbenennbar/löschbar (mit Confirm-Dialog).
 - **Logo:** Ein SVG-Logo (z.B. Teller mit Häkchen in Material-Farben) wird als **Favicon** (`index.html`, Apple-Touch-Icon) und in der **AppBar** angezeigt.
 
 ### Mobile-Optimierung
 
-- Responsive Grid (auf iPhone: horizontales Scrolling der 7 Tage oder kompakte Wochenliste)
+- Responsive Card-Liste (1 Card pro Tag, Mahlzeiten untereinander)
 - Touch-/freundliche Zielgrößen (min. 44px), Bottom-Navigation mit den Seiten „Woche" und „Statistik"
 - `viewport`-Meta, PWA-ähnliches Verhalten (kein Zoom auf Input-Fokus, `font-size ≥16px` gegen iOS-Autozoom)
 
@@ -195,7 +196,7 @@ MealPlan/
 6. Backend-Tests: Logik (Stats, Duplikat-Erkennung, Planckollisionen), dann Frontend-Tests (Komponenten, Wochenlogik)
 7. Frontend: Wochenansicht + MealPicker + Navigation
 8. Frontend: Statistik-Seite (Umbenennen/Löschen)
-9. Settings (Wochenstart) im Browser-Storage
+9. Settings (Ansicht Cards/Grid + Slots) im Browser-Storage
 10. Mobile-Feinschliff, Fehlerbehandlung, Ladezustände
 11. Docker-Build verifizieren (`docker compose up --build`)
 12. GitHub Actions: `ci-cd.yml` anlegen, GitVersion.yml + cliff.toml befüllen

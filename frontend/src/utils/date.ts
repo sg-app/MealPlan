@@ -9,11 +9,6 @@ export const WEEKDAY_FULL = [
   'Samstag',
 ];
 
-export interface IsoWeek {
-  week: number;
-  year: number;
-}
-
 /** Lokales Date -> YYYY-MM-DD (ohne Zeitzonen-Verschiebung). */
 export function formatDateLocal(date: Date): string {
   const y = date.getFullYear();
@@ -46,26 +41,6 @@ export function addMonths(date: Date, months: number): Date {
   return copy;
 }
 
-/**
- * Berechnet den Start der Woche, die `date` enthält.
- * `weekStart`: 0=Sonntag … 6=Samstag (Standard: Montag = 1).
- */
-export function startOfWeek(date: Date, weekStart = 1): Date {
-  const day = date.getDay(); // 0=Sonntag
-  const diff = (day - weekStart + 7) % 7;
-  return addDays(date, -diff);
-}
-
-/** ISO-Wochennummer (KW) und -Jahr. */
-export function getIsoWeek(date: Date): IsoWeek {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  const week = Math.ceil(((d.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
-  return { week, year: d.getUTCFullYear() };
-}
-
 /** Liefert die 7 YYYY-MM-DD-Daten der Woche ab `weekStart`. */
 export function getWeekDays(weekStart: string): string[] {
   return Array.from({ length: 7 }, (_, i) => formatDateLocal(addDays(parseDate(weekStart), i)));
@@ -75,6 +50,27 @@ export function getWeekDays(weekStart: string): string[] {
 export function formatGermanDate(dateStr: string): string {
   const d = parseDate(dateStr);
   return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
+}
+
+/**
+ * Kompakte deutsche Datums-Spanne, z. B.:
+ * - gleicher Monat/Jahr:          "19. – 25.8.2026"
+ * - gleiches Jahr, anderer Monat: "29.8. – 4.9.2026"
+ * - anderes Jahr:                 "28.12.2025 – 3.1.2026"
+ */
+export function formatDateRange(startStr: string, endStr: string): string {
+  const start = parseDate(startStr);
+  const end = parseDate(endStr);
+  const startDay = start.getDate();
+  const endDay = end.getDate();
+
+  if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
+    return `${startDay}. – ${endDay}.${end.getMonth() + 1}.${end.getFullYear()}`;
+  }
+  if (start.getFullYear() === end.getFullYear()) {
+    return `${startDay}.${start.getMonth() + 1}. – ${endDay}.${end.getMonth() + 1}.${end.getFullYear()}`;
+  }
+  return `${formatGermanDate(startStr)} – ${formatGermanDate(endStr)}`;
 }
 
 export function compareDates(a: string, b: string): number {
