@@ -139,6 +139,27 @@ describe('MealPicker', () => {
     );
   });
 
+  it('legt eine unbekannte Mahlzeit direkt über „Speichern“ an', async () => {
+    const onSelect = vi.fn();
+    renderPicker(onSelect);
+
+    const input = await screen.findByLabelText(/Mahlzeit suchen/);
+    await userEvent.type(input, 'Käsespätzle');
+
+    // Speichern muss aktiv sein, sobald ein (neuer) Name eingegeben wurde
+    const saveBtn = screen.getByRole('button', { name: 'Speichern' });
+    expect(saveBtn).toBeEnabled();
+
+    await userEvent.click(saveBtn);
+
+    await waitFor(() =>
+      expect(onSelect).toHaveBeenCalledWith({
+        meal: expect.objectContaining({ id: 99, name: 'Käsespätzle' }),
+        beilagen: [],
+      }),
+    );
+  });
+
   it('zeigt „Entfernen“ bei vorhandener Mahlzeit und ruft onSelect(null) auf', async () => {
     const onSelect = vi.fn();
     renderPicker(onSelect, { id: 1, name: 'Spaghetti Bolognese', created_at: '' });

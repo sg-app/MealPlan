@@ -119,10 +119,25 @@ export function MealPicker({
 
   const selectedBeilagen = useMemo(() => parseBeilagen(beilagenText), [beilagenText]);
 
+  // Speichern ist möglich, sobald eine Mahlzeit gewählt wurde ODER ein
+  // (neuer) Name eingegeben wurde – dann wird die Mahlzeit beim Speichern angelegt.
+  const canSave = Boolean(meal) || input.trim().length > 0;
+
   const handleSave = () => {
-    if (!meal) return;
-    onSelect({ meal, beilagen: selectedBeilagen });
-    onClose();
+    setError(null);
+    if (meal) {
+      onSelect({ meal, beilagen: selectedBeilagen });
+      onClose();
+      return;
+    }
+    const trimmed = input.trim();
+    if (!trimmed) return;
+    createMutation.mutate(trimmed, {
+      onSuccess: (created) => {
+        onSelect({ meal: created, beilagen: selectedBeilagen });
+        onClose();
+      },
+    });
   };
 
   return (
@@ -175,6 +190,10 @@ export function MealPicker({
                 label="Mahlzeit suchen"
                 placeholder="z. B. Bircher Müsli"
                 slotProps={{
+                  // Wichtig: params.slotProps vollständig übernehmen, sonst gehen
+                  // htmlInput (ref/value/onChange/aria) und inputLabel (htmlFor)
+                  // verloren -> MUI findet den Input nicht, kein AutoComplete.
+                  ...params.slotProps,
                   input: {
                     ...params.slotProps.input,
                     endAdornment: (
@@ -220,7 +239,7 @@ export function MealPicker({
           </Button>
         ) : null}
         <Button onClick={onClose}>Abbrechen</Button>
-        <Button variant="contained" disabled={!meal} onClick={handleSave}>
+        <Button variant="contained" disabled={!canSave} onClick={handleSave}>
           Speichern
         </Button>
       </DialogActions>

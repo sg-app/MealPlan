@@ -25,6 +25,13 @@ export const muiTheme = createTheme({
     MuiButton: {
       styleOverrides: { root: { textTransform: 'none' } },
     },
+    MuiFormLabel: {
+      styleOverrides: {
+        // Lesbare Beschriftungen (Standard text.secondary ist zu blass).
+        // Die Fokusfarbe (brand) bleibt über `&.Mui-focused` erhalten.
+        root: { color: 'rgba(0, 0, 0, 0.87)' },
+      },
+    },
     MuiAutocomplete: {
       styleOverrides: { paper: { borderRadius: 10 } },
     },
