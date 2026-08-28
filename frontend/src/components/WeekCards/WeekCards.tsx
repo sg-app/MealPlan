@@ -73,8 +73,15 @@ export function WeekCards({ weekDays, plans, today, slots = ALL_SLOTS, onSelect 
                     </span>
                     {plan ? (
                       <span className="flex min-w-0 flex-1 items-center gap-2">
-                        <span className="truncate text-sm font-medium text-gray-900">
-                          {plan.meal_name}
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate text-sm font-medium text-gray-900">
+                            {plan.meal_name}
+                          </span>
+                          {plan.beilagen?.length ? (
+                            <span className="truncate text-xs text-gray-400">
+                              {plan.beilagen.join(' · ')}
+                            </span>
+                          ) : null}
                         </span>
                         <span className="text-xs text-brand-600">✔</span>
                       </span>

@@ -15,8 +15,14 @@ const slotSchema = z.coerce
   .min(0, 'Slot muss 0-2 sein')
   .max(2, 'Slot muss 0-2 sein');
 
+const beilagenSchema = z
+  .array(z.string().trim().min(1, 'Beilage darf nicht leer sein').max(100))
+  .max(20, 'Es sind höchstens 20 Beilagen erlaubt')
+  .optional();
+
 const putBodySchema = z.object({
   meal_id: z.coerce.number().int().positive('meal_id muss eine positive Ganzzahl sein'),
+  beilagen: beilagenSchema,
 });
 
 function isDateString(value: unknown): value is string {
@@ -48,6 +54,7 @@ export function createPlansRouter(pool: Pool): Router {
                 p.meal_id,
                 p.slot,
                 p.plan_date::text AS plan_date,
+                p.beilagen,
                 m.name            AS meal_name
            FROM plans p
            JOIN mealz m ON m.id = p.meal_id
@@ -66,7 +73,7 @@ export function createPlansRouter(pool: Pool): Router {
     try {
       const slot = slotSchema.parse(req.params.slot);
       const planDate = dateSchema.parse(req.params.date);
-      const { meal_id } = validate(putBodySchema, req.body);
+      const { meal_id, beilagen } = validate(putBodySchema, req.body);
 
       const meal = await pool.query('SELECT id FROM mealz WHERE id = $1', [meal_id]);
       if (!meal.rowCount) {
@@ -74,12 +81,17 @@ export function createPlansRouter(pool: Pool): Router {
       }
 
       const { rows } = await pool.query(
-        `INSERT INTO plans (meal_id, slot, plan_date)
-         VALUES ($1, $2, $3::date)
+        `INSERT INTO plans (meal_id, slot, plan_date, beilagen)
+         VALUES ($1, $2, $3::date, $4)
          ON CONFLICT (slot, plan_date)
-         DO UPDATE SET meal_id = EXCLUDED.meal_id
-         RETURNING id, meal_id, slot, plan_date::text AS plan_date`,
-        [meal_id, slot, planDate],
+         DO UPDATE SET meal_id = EXCLUDED.meal_id,
+                       beilagen = EXCLUDED.beilagen
+         RETURNING id,
+                   meal_id,
+                   slot,
+                   plan_date::text AS plan_date,
+                   beilagen`,
+        [meal_id, slot, planDate, beilagen ?? null],
       );
       res.status(200).json(rows[0]);
     } catch (err) {

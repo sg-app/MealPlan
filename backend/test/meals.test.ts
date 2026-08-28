@@ -18,7 +18,7 @@ test('GET /api/meals liefert die geseedeten Mahlzeiten alphabetisch', async () =
   assert.equal(res.status, 200);
   assert.ok(Array.isArray(res.body));
   const names = res.body.map((m: any) => m.name);
-  assert.ok(names.includes('Bircher Müsli'));
+  assert.ok(names.includes('Spaghetti Carbonara'));
   assert.ok(names.includes('Pfannkuchen'));
   const sorted = [...names].sort((a, b) => a.localeCompare(b, 'de'));
   assert.deepEqual(names, sorted);
@@ -27,7 +27,7 @@ test('GET /api/meals liefert die geseedeten Mahlzeiten alphabetisch', async () =
 test('GET /api/meals?search= sucht case-insensitive', async () => {
   const res = await request(ctx.app).get('/api/meals?search=BIRCHER');
   assert.equal(res.status, 200);
-  assert.ok(res.body.some((m: any) => m.name === 'Bircher Müsli'));
+  assert.ok(res.body.some((m: any) => m.name === 'Spaghetti Carbonara'));
 });
 
 test('POST /api/meals legt eine Mahlzeit an', async () => {

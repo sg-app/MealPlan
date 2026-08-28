@@ -14,14 +14,21 @@ import { createMeal, searchMeals } from '../../api/meals';
 import type { Meal } from '../../api/types';
 import { apiErrorMessage } from '../../api/client';
 
+export interface PlanSelection {
+  meal: Meal;
+  beilagen: string[];
+}
+
 export interface MealPickerProps {
   open: boolean;
   title: string;
-  /** Aktuell in der Zelle geplante Mahlzeit (falls vorhanden), für „Entfernen“. */
-  currentMealId?: number | null;
+  /** Aktuell in der Zelle geplante Mahlzeit (falls vorhanden), für Vorauswahl und „Entfernen“. */
+  currentMeal?: Meal | null;
+  /** Aktuell geplante Beilagen (falls vorhanden). */
+  currentBeilagen?: string[];
   onClose: () => void;
-  /** Liefert die gewählte Mahlzeit oder null (Entfernen). */
-  onSelect: (meal: Meal | null) => void;
+  /** Liefert die gewählte Mahlzeit samt Beilagen oder null (Entfernen). */
+  onSelect: (selection: PlanSelection | null) => void;
 }
 
 interface CreateOption extends Meal {
@@ -35,6 +42,18 @@ function isCreateOption(o: Option): o is CreateOption {
   return 'create' in o && o.create === true;
 }
 
+/** Zerlegt einen kommagetrennten Freitext in eine trim-Liste (ohne Leereinträge). */
+export function parseBeilagen(text: string): string[] {
+  return Array.from(
+    new Set(
+      text
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0),
+    ),
+  );
+}
+
 function useDebouncedValue<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
@@ -44,9 +63,18 @@ function useDebouncedValue<T>(value: T, delay: number): T {
   return debounced;
 }
 
-export function MealPicker({ open, title, currentMealId, onClose, onSelect }: MealPickerProps) {
+export function MealPicker({
+  open,
+  title,
+  currentMeal = null,
+  currentBeilagen = [],
+  onClose,
+  onSelect,
+}: MealPickerProps) {
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [meal, setMeal] = useState<Meal | null>(null);
+  const [beilagenText, setBeilagenText] = useState('');
   const debouncedInput = useDebouncedValue(input, 250);
 
   const queryClient = useQueryClient();
@@ -59,21 +87,24 @@ export function MealPicker({ open, title, currentMealId, onClose, onSelect }: Me
 
   const createMutation = useMutation({
     mutationFn: (name: string) => createMeal(name),
-    onSuccess: (meal) => {
+    onSuccess: (created) => {
       queryClient.invalidateQueries({ queryKey: ['meals'] });
-      onSelect(meal);
-      onClose();
+      setMeal(created);
     },
     onError: (err) => setError(apiErrorMessage(err)),
   });
 
-  // Beim Öffnen zurücksetzen
+  // Beim Öffnen den Dialog aus dem aktuellen Plan-Zustand initialisieren
   useEffect(() => {
     if (open) {
       setInput('');
       setError(null);
       createMutation.reset();
+      setMeal(currentMeal ?? null);
+      setBeilagenText((currentBeilagen ?? []).join(', '));
     }
+    // Der Zustand wird nur beim Öffnen gesetzt (Snapshot von currentMeal/currentBeilagen)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const options = useMemo<Option[]>(() => {
@@ -86,14 +117,11 @@ export function MealPicker({ open, title, currentMealId, onClose, onSelect }: Me
     return [...create, ...meals];
   }, [input, meals]);
 
-  const handleChange = (_e: unknown, value: Option | null) => {
-    if (!value) return;
-    if (isCreateOption(value)) {
-      createMutation.mutate(value.rawName);
-      return;
-    }
-    setError(null);
-    onSelect(value);
+  const selectedBeilagen = useMemo(() => parseBeilagen(beilagenText), [beilagenText]);
+
+  const handleSave = () => {
+    if (!meal) return;
+    onSelect({ meal, beilagen: selectedBeilagen });
     onClose();
   };
 
@@ -101,49 +129,76 @@ export function MealPicker({ open, title, currentMealId, onClose, onSelect }: Me
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
       <DialogTitle className="px-4 pt-3 text-lg font-semibold text-gray-900">{title}</DialogTitle>
       <DialogContent className="px-4 pb-2">
-        <Autocomplete<Option, false, false, false>
-          autoFocus
-          disablePortal
-          clearOnBlur={false}
-          value={null}
-          loading={isFetching}
-          options={options}
-          getOptionLabel={(o) => o.name}
-          isOptionEqualToValue={(a, b) => a.id === b.id}
-          onInputChange={(_e, v) => setInput(v)}
-          onChange={handleChange}
-          renderOption={(props, option) => (
-            <li {...props}>
-              {isCreateOption(option) ? (
-                <span className="flex items-center gap-2 text-brand-700">
-                  <AddIcon fontSize="small" />
-                  {option.name}
-                </span>
-              ) : (
-                <span>{option.name}</span>
-              )}
-            </li>
-          )}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              autoFocus
-              label="Mahlzeit suchen"
-              placeholder="z. B. Bircher Müsli"
-              slotProps={{
-                input: {
-                  ...params.slotProps.input,
-                  endAdornment: (
-                    <>
-                      {isFetching ? <CircularProgress color="inherit" size={20} /> : null}
-                      {params.slotProps.input.endAdornment}
-                    </>
-                  ),
-                },
-              }}
-            />
-          )}
-          noOptionsText="Keine Mahlzeiten gefunden"
+        {meal ? (
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-lg bg-brand-50 px-3 py-2">
+            <span className="min-w-0 truncate text-sm font-medium text-gray-900">{meal.name}</span>
+            <Button size="small" onClick={() => setMeal(null)}>
+              Ändern
+            </Button>
+          </div>
+        ) : (
+          <Autocomplete<Option, false, false, false>
+            autoFocus
+            disablePortal
+            clearOnBlur={false}
+            value={null}
+            loading={isFetching}
+            options={options}
+            getOptionLabel={(o) => o.name}
+            isOptionEqualToValue={(a, b) => a.id === b.id}
+            onInputChange={(_e, v) => setInput(v)}
+            onChange={(_e, value) => {
+              if (!value) return;
+              if (isCreateOption(value)) {
+                createMutation.mutate(value.rawName);
+                return;
+              }
+              setError(null);
+              setMeal(value);
+            }}
+            renderOption={(props, option) => (
+              <li {...props}>
+                {isCreateOption(option) ? (
+                  <span className="flex items-center gap-2 text-brand-700">
+                    <AddIcon fontSize="small" />
+                    {option.name}
+                  </span>
+                ) : (
+                  <span>{option.name}</span>
+                )}
+              </li>
+            )}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                autoFocus
+                label="Mahlzeit suchen"
+                placeholder="z. B. Bircher Müsli"
+                slotProps={{
+                  input: {
+                    ...params.slotProps.input,
+                    endAdornment: (
+                      <>
+                        {isFetching ? <CircularProgress color="inherit" size={20} /> : null}
+                        {params.slotProps.input.endAdornment}
+                      </>
+                    ),
+                  },
+                }}
+              />
+            )}
+            noOptionsText="Keine Mahlzeiten gefunden"
+          />
+        )}
+
+        <TextField
+          className="mt-3"
+          fullWidth
+          label="Beilagen (optional)"
+          placeholder="z. B. Pommes, Salat, Reis"
+          helperText="Trenne mehrere Beilagen mit Komma."
+          value={beilagenText}
+          onChange={(e) => setBeilagenText(e.target.value)}
         />
 
         {error ? (
@@ -153,7 +208,7 @@ export function MealPicker({ open, title, currentMealId, onClose, onSelect }: Me
         ) : null}
       </DialogContent>
       <DialogActions className="px-4 pb-3">
-        {typeof currentMealId === 'number' ? (
+        {typeof currentMeal?.id === 'number' ? (
           <Button
             color="error"
             onClick={() => {
@@ -165,6 +220,9 @@ export function MealPicker({ open, title, currentMealId, onClose, onSelect }: Me
           </Button>
         ) : null}
         <Button onClick={onClose}>Abbrechen</Button>
+        <Button variant="contained" disabled={!meal} onClick={handleSave}>
+          Speichern
+        </Button>
       </DialogActions>
     </Dialog>
   );

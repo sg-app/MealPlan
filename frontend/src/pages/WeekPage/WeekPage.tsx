@@ -5,10 +5,10 @@ import Alert from '@mui/material/Alert';
 import { AppBar } from '../../components/AppBar/AppBar';
 import { WeekCards } from '../../components/WeekCards/WeekCards';
 import { WeekGrid } from '../../components/WeekGrid/WeekGrid';
-import { MealPicker } from '../../components/MealPicker/MealPicker';
+import { MealPicker, type PlanSelection } from '../../components/MealPicker/MealPicker';
 import { useSettings } from '../../context/SettingsContext';
 import { fetchWeekPlans, removePlan, setPlan } from '../../api/plans';
-import type { Meal, Slot } from '../../api/types';
+import type { Slot } from '../../api/types';
 import { SLOT_LABELS } from '../../api/types';
 import { apiErrorMessage } from '../../api/client';
 import {
@@ -72,8 +72,8 @@ export function WeekPage() {
   const invalidateWeek = () => queryClient.invalidateQueries({ queryKey: ['plans', startStr] });
 
   const setPlanMutation = useMutation({
-    mutationFn: (m: { slot: Slot; date: string; mealId: number }) =>
-      setPlan(m.slot, m.date, m.mealId),
+    mutationFn: (m: { slot: Slot; date: string; mealId: number; beilagen: string[] }) =>
+      setPlan(m.slot, m.date, m.mealId, m.beilagen),
     onSuccess: () => invalidateWeek(),
     onError: (err) => setErrorMessage(apiErrorMessage(err)),
   });
@@ -86,13 +86,14 @@ export function WeekPage() {
 
   const handleSelect = (slot: Slot, date: string) => setSelection({ slot, date });
 
-  const handlePick = (meal: Meal | null) => {
+  const handlePick = (sel: PlanSelection | null) => {
     if (!selection) return;
-    if (meal) {
+    if (sel) {
       setPlanMutation.mutate({
         slot: selection.slot,
         date: selection.date,
-        mealId: meal.id,
+        mealId: sel.meal.id,
+        beilagen: sel.beilagen,
       });
     } else {
       removePlanMutation.mutate({ slot: selection.slot, date: selection.date });
@@ -151,7 +152,12 @@ export function WeekPage() {
         title={
           selection ? `${SLOT_LABELS[selection.slot]} · ${formatGermanDate(selection.date)}` : ''
         }
-        currentMealId={selectedPlan?.meal_id ?? null}
+        currentMeal={
+          selectedPlan
+            ? { id: selectedPlan.meal_id, name: selectedPlan.meal_name, created_at: '' }
+            : null
+        }
+        currentBeilagen={selectedPlan?.beilagen ?? []}
         onClose={() => setSelection(null)}
         onSelect={handlePick}
       />

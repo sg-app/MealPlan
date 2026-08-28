@@ -15,6 +15,8 @@ export interface PlanEntry {
   slot: Slot;
   plan_date: string;
   meal_name: string;
+  /** Optionale Beilagen dieser Planung (Freitext/Tags). */
+  beilagen?: string[] | null;
 }
 
 export interface MealStats {

@@ -76,6 +76,11 @@ export function WeekGrid({ weekDays, plans, today, slots = ALL_SLOTS, onSelect }
                         <span className="line-clamp-2 text-sm font-medium text-gray-900">
                           {plan.meal_name}
                         </span>
+                        {plan.beilagen?.length ? (
+                          <span className="line-clamp-1 text-[11px] leading-tight text-gray-400">
+                            {plan.beilagen.join(' · ')}
+                          </span>
+                        ) : null}
                         <span className="text-xs text-brand-600">✔</span>
                       </>
                     ) : (

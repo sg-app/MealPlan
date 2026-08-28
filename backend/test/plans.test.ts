@@ -72,6 +72,27 @@ test('PUT /api/plans mit ungültigem Datum -> 400', async () => {
   assert.equal(res.status, 400);
 });
 
+test('PUT /api/plans speichert und liefert optionale Beilagen', async () => {
+  const res = await request(ctx.app)
+    .put('/api/plans/1/2026-08-22')
+    .send({ meal_id: mealId, beilagen: ['Pommes', 'Salat'] });
+  assert.equal(res.status, 200);
+  assert.ok(Array.isArray(res.body.beilagen));
+  assert.deepEqual(res.body.beilagen, ['Pommes', 'Salat']);
+
+  const week = await request(ctx.app).get('/api/plans?week_start=2026-08-17');
+  const entry = week.body.find((p: any) => p.slot === 1 && p.plan_date === '2026-08-22');
+  assert.ok(entry);
+  assert.deepEqual(entry.beilagen, ['Pommes', 'Salat']);
+});
+
+test('PUT /api/plans mit leerer Beilage -> 400', async () => {
+  const res = await request(ctx.app)
+    .put('/api/plans/1/2026-08-23')
+    .send({ meal_id: mealId, beilagen: [''] });
+  assert.equal(res.status, 400);
+});
+
 test('DELETE /api/plans/:slot/:date entfernt einen Eintrag (204); erneut -> 404', async () => {
   await request(ctx.app).put('/api/plans/2/2026-08-21').send({ meal_id: mealId });
 

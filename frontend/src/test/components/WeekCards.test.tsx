@@ -16,7 +16,14 @@ const weekDays = [
 
 const plans: PlanEntry[] = [
   { id: 1, meal_id: 1, slot: 0, plan_date: '2026-08-17', meal_name: 'Bircher Müsli' },
-  { id: 2, meal_id: 2, slot: 1, plan_date: '2026-08-17', meal_name: 'Spaghetti Bolognese' },
+  {
+    id: 2,
+    meal_id: 2,
+    slot: 1,
+    plan_date: '2026-08-17',
+    meal_name: 'Spaghetti Bolognese',
+    beilagen: ['Parmesan', 'Salat'],
+  },
   { id: 3, meal_id: 3, slot: 2, plan_date: '2026-08-18', meal_name: 'Gemüsecurry' },
 ];
 
@@ -44,6 +51,12 @@ describe('WeekCards', () => {
     expect(screen.getByText('Bircher Müsli')).toBeInTheDocument();
     expect(screen.getByText('Spaghetti Bolognese')).toBeInTheDocument();
     expect(screen.getByText('Gemüsecurry')).toBeInTheDocument();
+  });
+
+  it('zeigt optionale Beilagen zur Mahlzeit', () => {
+    renderCards();
+
+    expect(screen.getByText('Parmesan · Salat')).toBeInTheDocument();
   });
 
   it('ordnet Frühstück, Mittag und Abend untereinander in einer Card an', () => {

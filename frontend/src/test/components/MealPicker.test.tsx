@@ -44,8 +44,9 @@ vi.mock('@mui/material/Autocomplete', async () => {
 });
 
 import { MealPicker } from '../../components/MealPicker/MealPicker';
+import type { Meal } from '../../api/types';
 
-const mealDb: { id: number; name: string; created_at: string }[] = [
+const mealDb: Meal[] = [
   { id: 1, name: 'Spaghetti Bolognese', created_at: '' },
   { id: 2, name: 'Bircher Müsli', created_at: '' },
 ];
@@ -59,7 +60,7 @@ const server = setupServer(
   }),
   http.post('/api/meals', async ({ request }) => {
     const body = (await request.json()) as { name: string };
-    const meal = { id: 99, name: body.name, created_at: '' };
+    const meal: Meal = { id: 99, name: body.name, created_at: '' };
     mealDb.push(meal);
     return HttpResponse.json(meal, { status: 201 });
   }),
@@ -74,13 +75,18 @@ function TestProvider({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
 }
 
-function renderPicker(onSelect = vi.fn(), currentMealId: number | null = null) {
+function renderPicker(
+  onSelect = vi.fn(),
+  currentMeal: Meal | null = null,
+  currentBeilagen: string[] = [],
+) {
   return render(
     <TestProvider>
       <MealPicker
         open
         title="Frühstück · 19.08.2026"
-        currentMealId={currentMealId}
+        currentMeal={currentMeal}
+        currentBeilagen={currentBeilagen}
         onClose={() => {}}
         onSelect={onSelect}
       />
@@ -89,7 +95,7 @@ function renderPicker(onSelect = vi.fn(), currentMealId: number | null = null) {
 }
 
 describe('MealPicker', () => {
-  it('sucht live und wählt eine vorhandene Mahlzeit aus', async () => {
+  it('wählt eine Mahlzeit aus und speichert sie samt Beilagen', async () => {
     const onSelect = vi.fn();
     renderPicker(onSelect);
 
@@ -99,14 +105,20 @@ describe('MealPicker', () => {
     const option = await screen.findByText('Spaghetti Bolognese');
     await userEvent.click(option);
 
+    const beilagen = screen.getByLabelText(/Beilagen/);
+    await userEvent.type(beilagen, 'Pommes, Salat');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
     await waitFor(() =>
-      expect(onSelect).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 1, name: 'Spaghetti Bolognese' }),
-      ),
+      expect(onSelect).toHaveBeenCalledWith({
+        meal: expect.objectContaining({ id: 1, name: 'Spaghetti Bolognese' }),
+        beilagen: ['Pommes', 'Salat'],
+      }),
     );
   });
 
-  it('bietet „anlegen“ für unbekannte Eingaben an und legt die Mahlzeit an', async () => {
+  it('legt eine unbekannte Mahlzeit an und speichert sie', async () => {
     const onSelect = vi.fn();
     renderPicker(onSelect);
 
@@ -116,18 +128,32 @@ describe('MealPicker', () => {
     const createOption = await screen.findByText(/Gulasch.*anlegen/);
     await userEvent.click(createOption);
 
+    await screen.findByText('Gulasch');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
     await waitFor(() =>
-      expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 99, name: 'Gulasch' })),
+      expect(onSelect).toHaveBeenCalledWith({
+        meal: expect.objectContaining({ id: 99, name: 'Gulasch' }),
+        beilagen: [],
+      }),
     );
   });
 
-  it('zeigt „Entfernen“, wenn eine Mahlzeit gesetzt ist und ruft onSelect(null) auf', async () => {
+  it('zeigt „Entfernen“ bei vorhandener Mahlzeit und ruft onSelect(null) auf', async () => {
     const onSelect = vi.fn();
-    renderPicker(onSelect, 1);
+    renderPicker(onSelect, { id: 1, name: 'Spaghetti Bolognese', created_at: '' });
 
     const removeButton = await screen.findByRole('button', { name: 'Entfernen' });
     await userEvent.click(removeButton);
 
     expect(onSelect).toHaveBeenCalledWith(null);
+  });
+
+  it('initialisiert Mahlzeit und Beilagen aus der aktuellen Planung', async () => {
+    renderPicker(vi.fn(), { id: 2, name: 'Bircher Müsli', created_at: '' }, ['Honig', 'Nüsse']);
+
+    expect(screen.getByText('Bircher Müsli')).toBeInTheDocument();
+    const beilagen = screen.getByLabelText(/Beilagen/) as HTMLInputElement;
+    expect(beilagen.value).toBe('Honig, Nüsse');
   });
 });
