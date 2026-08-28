@@ -25,7 +25,7 @@ test('GET /api/meals liefert die geseedeten Mahlzeiten alphabetisch', async () =
 });
 
 test('GET /api/meals?search= sucht case-insensitive', async () => {
-  const res = await request(ctx.app).get('/api/meals?search=BIRCHER');
+  const res = await request(ctx.app).get('/api/meals?search=SPAGHETTI');
   assert.equal(res.status, 200);
   assert.ok(res.body.some((m: any) => m.name === 'Spaghetti Carbonara'));
 });
